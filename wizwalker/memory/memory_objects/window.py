@@ -126,7 +126,7 @@ class Window(PropertyClass):
             if type_name != "SpellCheckBox":
                 raise ValueError(f"This object is a {type_name} not a SpellCheckBox.")
 
-        addr = await self.read_value_from_offset(1104, Primitive.int64)
+        addr = await self.read_value_from_offset(1112, Primitive.int64)
 
         if addr == 0:
             return None
@@ -134,7 +134,7 @@ class Window(PropertyClass):
         return DynamicGraphicalSpell(self.hook_handler, addr)
 
     async def maybe_checked(self) -> bool:
-        return await self.read_value_from_offset(1028, Primitive.bool)
+        return await self.read_value_from_offset(1044, Primitive.bool)
 
     # see maybe_graphical_spell
     # note: not defined
@@ -144,7 +144,7 @@ class Window(PropertyClass):
             if type_name != "SpellCheckBox":
                 raise ValueError(f"This object is a {type_name} not a SpellCheckBox")
 
-        return await self.read_value_from_offset(1208, Primitive.bool)
+        return await self.read_value_from_offset(1216, Primitive.bool)
 
     # See maybe_graphical_spell
     async def maybe_combat_participant(self, *, check_type: bool = False) -> Optional[DynamicCombatParticipant]:
@@ -155,7 +155,7 @@ class Window(PropertyClass):
                     f"This object is a {type_name} not a CombatantDataControl."
                 )
 
-        addr = await self.read_value_from_offset(1888, Primitive.int64)
+        addr = await self.read_value_from_offset(1896, Primitive.int64)
 
         if addr == 0:
             return None
@@ -166,7 +166,7 @@ class Window(PropertyClass):
     async def maybe_text(self, *, check_type: bool = False) -> str:
         # TODO: see if all types with .text have Control prefix
         #  and if so check that they have it
-        base_address = await self.read_base_address() + 712
+        base_address = await self.read_base_address() + 720
         string_len = await self.read_typed(base_address + 16, Primitive.int32)
         if string_len == 0:
             return ""
@@ -188,7 +188,7 @@ class Window(PropertyClass):
         """
         Writing to this when there isn't actually a .text could crash
         """
-        address = await self.read_base_address() + 712
+        address = await self.read_base_address() + 720
         string_len_addr = address + 16
         encoded = text.encode("utf-16-le")
         # len(encoded) instead of string bc it can be larger in some encodings
@@ -336,7 +336,7 @@ class Window(PropertyClass):
 
     async def is_control_grayed(self):
         # Note this is from "class ControlButton", base class is window so it works. Likely should have its own class - Click
-        return await self.read_value_from_offset(808, Primitive.bool)
+        return await self.read_value_from_offset(816, Primitive.bool)
 
 
 class DeckListControlSpellEntry(DynamicMemoryObject):
@@ -392,7 +392,7 @@ class SpellListControlSpellEntry(DynamicMemoryObject):
 
 class GraphicalSpellWindow(Window):
     async def graphical_spell(self) -> Optional[DynamicGraphicalSpell]:
-        addr = await self.read_value_from_offset(712, Primitive.uint64)
+        addr = await self.read_value_from_offset(720, Primitive.uint64)
 
         if addr == 0:
             return None
@@ -405,10 +405,10 @@ class DeckListControl(Window):
 
     async def spell_entries(self) -> List[DeckListControlSpellEntry]:
         # +8 is the populated end; +16 is the allocation capacity.
-        return await self.read_inlined_vector(0x300, 0x28, DeckListControlSpellEntry, end_offset=8)
+        return await self.read_inlined_vector(0x308, 0x28, DeckListControlSpellEntry, end_offset=8)
 
     async def start_index(self) -> int:
-        return await self.read_value_from_offset(0x320, Primitive.uint32)
+        return await self.read_value_from_offset(0x328, Primitive.uint32)
 
     async def card_size_horizontal(self) -> int:
         return await self.read_value_from_offset(0x2A4, Primitive.uint32)
@@ -428,19 +428,19 @@ class SpellListControl(Window):
         raise NotImplementedError()
 
     async def spell_entries(self) -> List[SpellListControlSpellEntry]:
-        return await self.read_inlined_vector(0x300, 0x78, SpellListControlSpellEntry, end_offset=8)
+        return await self.read_inlined_vector(0x308, 0x78, SpellListControlSpellEntry, end_offset=8)
 
     async def card_size_horizontal(self) -> int:
-        return await self.read_value_from_offset(0x30C, Primitive.uint32)
+        return await self.read_value_from_offset(0x314, Primitive.uint32)
 
     async def card_size_vertical(self) -> int:
-        return await self.read_value_from_offset(0x310, Primitive.uint32)
+        return await self.read_value_from_offset(0x318, Primitive.uint32)
 
     async def start_index(self) -> int:
-        return await self.read_value_from_offset(0x388, Primitive.uint32)
+        return await self.read_value_from_offset(0x390, Primitive.uint32)
 
     async def write_start_index(self, start_index: int):
-        return await self.write_value_to_offset(0x388, start_index, Primitive.uint32)
+        return await self.write_value_to_offset(0x390, start_index, Primitive.uint32)
 
 
 class DynamicWindow(DynamicMemoryObject, Window):
