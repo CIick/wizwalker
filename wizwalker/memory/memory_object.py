@@ -346,6 +346,13 @@ class MemoryObject(MemoryReader):
 
         return res
 
+    @staticmethod
+    def _check_list_size(list_size: int, max_size: int = 100_000):
+        # a std::list is circular: with a size read from freed or foreign memory the walk
+        # would go round for up to 2**31 nodes without ever yielding to the event loop
+        if list_size > max_size:
+            raise ValueError(f"List size was {list_size} and the max was {max_size}")
+
     async def read_shared_linked_list(self, offset: int):
         list_addr = await self.read_value_from_offset(offset, Primitive.int64)
 
@@ -355,7 +362,10 @@ class MemoryObject(MemoryReader):
         next_node_addr = await self.read_typed(list_addr, Primitive.int64)
         list_size = await self.read_value_from_offset(offset + 8, Primitive.int32)
 
+        self._check_list_size(list_size)
         for i in range(list_size):
+            if next_node_addr == list_addr:
+                raise ValueError(f"List ended after {i} of {list_size} nodes")
             addr = await self.read_typed(next_node_addr + 16, Primitive.int64)
             addrs.append(addr)
             next_node_addr = await self.read_typed(next_node_addr, Primitive.int64)
@@ -369,13 +379,16 @@ class MemoryObject(MemoryReader):
         if list_size < 1:
             return []
 
+        self._check_list_size(list_size)
         addrs = []
         list_node = await self.read_typed(list_addr, Primitive.int64)
         # object starts +16 from node
         addrs.append(list_node + 16)
         # -1 because we've already read one node
-        for _ in range(list_size - 1):
+        for i in range(list_size - 1):
             list_node = await self.read_typed(list_node, Primitive.int64)
+            if list_node == list_addr:
+                raise ValueError(f"List ended after {i + 1} of {list_size} nodes")
             addrs.append(list_node + 16)
 
         return addrs
